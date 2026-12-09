@@ -60,9 +60,34 @@ jobs:
           echo "--- תוכן ההרשאות הסופי ב-Manifest ---"
           grep -i "uses-permission" android/app/src/main/AndroidManifest.xml
 
+      - name: הוספת תוסף נייטיב לקריאת עוצמת אות (RSRP) ודור רשת
+        # ניסיוני: אם הקבצים לא נמצאים או שהבנייה איתם נכשלת, הבנייה הבאה
+        # חוזרת אוטומטית למצב בלי התוסף, כך שה-APK תמיד נבנה.
+        run: |
+          JAVA_DIR="android/app/src/main/java/il/antennamap/app"
+          if [ -f native/SignalInfoPlugin.java ] && [ -d "$JAVA_DIR" ]; then
+            cp "$JAVA_DIR/MainActivity.java" /tmp/MainActivity.java.orig
+            cp native/SignalInfoPlugin.java "$JAVA_DIR/SignalInfoPlugin.java"
+            cp native/MainActivity.java "$JAVA_DIR/MainActivity.java"
+            echo "התוסף הוזרק ל-$JAVA_DIR"
+          else
+            echo "::warning::לא נמצא native/SignalInfoPlugin.java או תיקיית ה-Java; בונים בלי התוסף"
+          fi
+
       - name: בניית APK (debug)
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          if ! ./gradlew assembleDebug; then
+            JAVA_DIR="app/src/main/java/il/antennamap/app"
+            if [ -f "$JAVA_DIR/SignalInfoPlugin.java" ]; then
+              echo "::warning::הבנייה עם תוסף ה-RSRP נכשלה; בונים מחדש בלעדיו"
+              rm -f "$JAVA_DIR/SignalInfoPlugin.java"
+              cp /tmp/MainActivity.java.orig "$JAVA_DIR/MainActivity.java"
+              ./gradlew clean assembleDebug
+            else
+              exit 1
+            fi
+          fi
 
       - name: העלאת ה-APK כ-artifact להורדה
         uses: actions/upload-artifact@v4

@@ -287,6 +287,91 @@ const TERRAIN_SOURCE_LABEL = {
 };
 const TERRAIN_SOURCE_COLOR = { precomputed: '#34d399', live: '#38bdf8', fallback: '#fbbf24', pending: '#9ca3af' };
 
+/* ---------- מדידות בפועל (משרד התקשורת/Ookla) במכרז ---------- */
+// מצב: 'idle' | 'loading' | 'ready' | 'failed'. tenderMoc = סיכום נתונים לנקודה הנוכחית.
+let tenderMoc = null;
+let tenderMocStatus = 'idle';
+
+function tmEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function tmLtr(s) { return '<span dir="ltr">' + s + '</span>'; } // מספרים/אימוג'י בכיוון LTR בתוך טקסט עברי, כדי שהסדר לא יתהפך
+function tmMetrics(dl, ul, lat) {
+  return `<div class="mmetrics"><span>⬇️ <b>${tmNum(dl)}</b> Mbps</span><span>⬆️ <b>${tmNum(ul)}</b> Mbps</span><span>⏱️ <b>${tmNum(lat)}</b> ms</span></div>`;
+}
+function tmTests(n) { return n === 1 ? 'מדידה אחת' : n + ' מדידות'; }
+function tmNum(n, d) { return (typeof n === 'number' && isFinite(n)) ? n.toFixed(d == null ? 0 : d) : '—'; }
+
+/** ממוצע משוקלל (לפי כמות מדידות) של שורות "כל הטכנולוגיות" של מפעילי הקבוצה (למשל הוט+פרטנר) */
+function tenderOpMeasured(moc) {
+  if (!moc || !moc.speedOps || !moc.speedOps.length) return null;
+  let tests = 0, dl = 0, ul = 0, lat = 0, ulW = 0, latW = 0, res = 8;
+  for (const o of moc.speedOps) {
+    const r = o.techs.all;
+    if (!r || !(r.tests > 0)) continue;
+    tests += r.tests; dl += r.download * r.tests;
+    if (r.upload > 0) { ul += r.upload * r.tests; ulW += r.tests; }
+    if (r.latency > 0) { lat += r.latency * r.tests; latW += r.tests; }
+    res = Math.min(res, r.resolution);
+  }
+  if (!tests) return null;
+  return {
+    download: dl / tests, upload: ulW ? ul / ulW : null, latency: latW ? lat / latW : null,
+    tests, resolution: res, areaKm2: MocMeasurements.HEX_AREA_KM2[res],
+    low: tests < MocMeasurements.MIN_SPEED_TESTS,
+  };
+}
+
+function tenderMeasuredHtml(r) {
+  if (tenderMocStatus === 'loading') return '<div class="tender-measured"><div class="tm-note">⏳ טוען מדידות בפועל מהאזור...</div></div>';
+  if (tenderMocStatus === 'failed') return '<div class="tender-measured"><div class="tm-note">מדידות בפועל לא זמינות כרגע (שירות משרד התקשורת לא נענה).</div></div>';
+  if (tenderMocStatus !== 'ready') return '';
+  const moc = MocMeasurements.forOurOperator(tenderMoc, r.operator);
+  const m = tenderOpMeasured(moc);
+  const sigChips = moc && moc.signal ? ['5G', '4G'].filter(t => moc.signal[t]).map(t => {
+    const sg = moc.signal[t], q = MocMeasurements.rsrpQuality(sg.rsrp);
+    return `<span class="tm-chip" style="border-color:${q.color};color:${q.color}">${tmLtr(`${t} ${sg.kind} ${tmNum(sg.rsrp)} dBm`)} · ${q.label}${sg.lowConfidence ? ' · מעט דגימות' : ''}</span>`;
+  }).join('') : '';
+  if (!m && !sigChips) return '<div class="tender-measured"><div class="tm-note">אין מספיק מדידות בפועל לאזור הזה.</div></div>';
+
+  const multi = moc.speedOps.length > 1;
+  const techChips = moc.speedOps.flatMap(o => ['5G', '4G'].filter(t => o.techs[t] && o.techs[t].tests > 0)
+    .map(t => `<span class="tm-chip">${multi ? tmEsc(o.label) + ' ' : ''}${tmLtr(`${t} ⬇️ ${tmNum(o.techs[t].download)} Mbps`)} · ${tmTests(o.techs[t].tests)}</span>`)).join('');
+
+  const line = m
+    ? `<div class="tm-main">${tmMetrics(m.download, m.upload, m.latency)}
+         <div class="tm-sub">${tmTests(m.tests)} · תא כ-${m.areaKm2} קמ״ר</div></div>
+       ${m.low ? '<div class="tm-note warn">מעט מדידות - פחות אמין.</div>' : ''}
+       ${m.resolution < 8 ? '<div class="tm-note">אין מספיק מדידות בתא הקטן, הנתון הוא לאזור רחב יותר.</div>' : ''}`
+    : '';
+  return `<div class="tender-measured">
+      <div class="tm-head">📊 מדידות בפועל באזור</div>
+      ${line}
+      ${techChips || sigChips ? `<div class="tm-chips">${techChips}${sigChips}</div>` : ''}
+    </div>`;
+}
+
+/** שורת סיכום: מי המהיר בפועל, והאם זה שונה מהדירוג לפי הערכת האנטנות + מפעילים בלי אנטנות במאגר שלנו */
+function tenderMeasuredSummaryHtml(results) {
+  if (tenderMocStatus !== 'ready' || !tenderMoc) return '';
+  const measured = results
+    .map(r => ({ r, m: tenderOpMeasured(MocMeasurements.forOurOperator(tenderMoc, r.operator)) }))
+    .filter(x => x.m && !x.m.low);
+  let html = '';
+  if (measured.length >= 2) {
+    measured.sort((a, b) => b.m.download - a.m.download);
+    const top = measured[0];
+    const diff = top.r.operator !== results[0].operator;
+    html += `<div class="tender-measured-top">🏁 לפי מדידות בפועל, <b>${tmEsc(top.r.operator)}</b> המהיר ביותר באזור (${tmLtr(`⬇️ ${tmNum(top.m.download)} Mbps`)}).${diff ? ' זה שונה מהדירוג לפי הערכת האנטנות.' : ' זה תואם את הדירוג לפי הערכת האנטנות.'}</div>`;
+  }
+  const extras = MocMeasurements.extraOperators(tenderMoc, results.map(r => r.operator));
+  if (extras.length) {
+    html += `<div class="tm-note">מפעילים נוספים עם מדידות באזור (אין להם אנטנות במאגר שלנו): ` + extras.map(o => {
+      const a = o.techs.all || Object.values(o.techs)[0];
+      return `${tmEsc(o.label)} ${tmLtr(`⬇️${tmNum(a.download)} Mbps`)} (${tmTests(a.tests)}${a.lowConfidence ? ', מעט' : ''})`;
+    }).join(' · ') + `</div>`;
+  }
+  return html;
+}
+
 function renderTenderResults(tender) {
   const content = document.getElementById('infoSheetContent');
   const { results, point, terrainStats, pending } = tender;
@@ -311,6 +396,7 @@ function renderTenderResults(tender) {
         <div class="tender-bar-bg"><div class="tender-bar-fill" style="width:${Math.round(r.bestScore)}%"></div></div>
         <div class="tender-meta">אנטנה מובילה: ${Math.round(r.bestDistance)} מ' (${r.bestGeneration}) · ${r.antennaCount} אנטנות בטווח</div>
         <div class="tender-gen-breakdown">${tenderGenBadges(r)}</div>
+        ${tenderMeasuredHtml(r)}
         <div class="tender-los-status" style="color:${TERRAIN_SOURCE_COLOR[src]}">${TERRAIN_SOURCE_LABEL[src]}</div>
       </div>
     `;
@@ -328,8 +414,9 @@ function renderTenderResults(tender) {
       <div class="tender-subtitle">${point.lat.toFixed(5)}, ${point.lon.toFixed(5)} · טווח חיפוש ${(tender.searchRadius / 1000).toFixed(0)} ק"מ</div>
       ${liveNote}
       ${statsLine}
+      ${tenderMeasuredSummaryHtml(results)}
       ${rows}
-      <div class="tender-disclaimer">⚠️ הערכה יחסית להשוואה בין מפעילים בלבד, לא מדידת עוצמת שדה אמיתית. מבוססת על תבליט (קו-ראייה), תכסית (יער/עירוני/מים) כשזמינים, דור רשת, והספק תיאורטי (אם ידוע במאגר). כשיש כמה אנטנות של אותו מפעיל בטווח - הציון משקף את הטובה מביניהן.</div>
+      <div class="tender-disclaimer">📊 "מדידות בפועל" הן מדידות Ookla שאסף משרד התקשורת (1.4-1.10.2026), לפי תא בגודל כ-0.7 קמ״ר, ולא תחזית: באזורים דלילים יש מעט מדידות. הציון /100 לעומת זאת הוא הערכה, מבוססת על תבליט (קו-ראייה), תכסית (יער/עירוני/מים) כשזמינים, דור רשת, והספק תיאורטי (אם ידוע במאגר). כשיש כמה אנטנות של אותו מפעיל בטווח - הציון משקף את הטובה מביניהן.</div>
     `;
   }
 
@@ -353,6 +440,23 @@ function scheduleTenderRender(snapshot) {
 
 async function runTenderAt(lat, lon, allowedGenerations) {
   lastTenderPoint = { lat, lon };
+  // מדידות בפועל (משרד התקשורת) נשלפות במקביל לחישוב התבליט, ומרעננות את
+  // התצוגה כשהן מגיעות. כשל לא משפיע על המכרז עצמו.
+  tenderMoc = null;
+  tenderMocStatus = 'loading';
+  tenderLatestSnapshot = null; // שלא יוצג בטעות snapshot של נקודה קודמת
+  const mocPoint = { lat, lon };
+  MocMeasurements.fetchAt(lat, lon).then(summary => {
+    if (!lastTenderPoint || lastTenderPoint.lat !== mocPoint.lat || lastTenderPoint.lon !== mocPoint.lon) return; // המשתמש עבר לנקודה אחרת
+    tenderMoc = summary;
+    tenderMocStatus = summary.ok ? 'ready' : 'failed';
+    if (tenderLatestSnapshot) renderTenderResults(tenderLatestSnapshot);
+  }).catch(() => {
+    if (lastTenderPoint && lastTenderPoint.lat === mocPoint.lat && lastTenderPoint.lon === mocPoint.lon) {
+      tenderMocStatus = 'failed';
+      if (tenderLatestSnapshot) renderTenderResults(tenderLatestSnapshot);
+    }
+  });
   ensureTenderMarker(lat, lon); // מבטיח שהסיכה החופשית קיימת/מוזזת לכאן, בלי לפתוח את הפופ-אפ הקטנה שלה (יש לנו את פאנל התוצאות המלא בהמשך)
 
   if (!allAntennas.length) {
@@ -982,6 +1086,7 @@ async function boot() {
   wireMisc();
   wireReportsAndSaved();
   wireTender();
+  if (typeof wireMeasure === 'function') wireMeasure(); // מדידה עצמית (measure-ui.js)
   wireOfflineBadge();
   renderSavedAddresses();
   renderReports();

@@ -6,7 +6,7 @@
  *    כך שאזור שכבר גלשת בו יעבוד גם בלי רשת.
  */
 
-const SHELL_CACHE = 'antenna-shell-v2';
+const SHELL_CACHE = 'antenna-shell-v3';
 const DATA_CACHE = 'antenna-data-v2';
 const TILE_CACHE = 'antenna-tiles-v1';
 
@@ -20,6 +20,11 @@ const SHELL_FILES = [
   './js/history.js',
   './js/saved-addresses.js',
   './js/terrain-coverage.js',
+  './js/operator-tender.js',
+  './js/moc-measurements.js',
+  './js/speedtest.js',
+  './js/my-measurements.js',
+  './js/measure-ui.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

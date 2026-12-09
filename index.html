@@ -98,6 +98,25 @@
       <button id="tenderRunPinBtn" class="secondary-btn" style="margin-top:6px">🏆 הרץ מכרז על הסיכה הנוכחית</button>
     </div>
 
+    <div class="panel-section" id="measureSection">
+      <h3>📶 מדידה עצמית והשוואה</h3>
+      <p class="section-hint">מודדים מהירות הורדה, העלאה והשהיה במיקום שלכם, ומשווים לממוצע שנמדד באזור (נתוני משרד התקשורת/Ookla, 1.4-1.10.2026) ולמדידות הקודמות שלכם. המדידות נשמרות במכשיר בלבד. שימו לב: המדידה צורכת חבילת גלישה (כ-50MB במצב רגיל).</p>
+      <label class="field-label" for="measureOperator">המפעיל שלי</label>
+      <select id="measureOperator" class="panel-select"></select>
+      <label class="field-label" for="measureMode">סוג מדידה</label>
+      <select id="measureMode" class="panel-select"></select>
+      <button id="measureStartBtn" class="secondary-btn">▶️ התחל מדידה כאן</button>
+      <button id="measureCancelBtn" class="secondary-btn hidden">⏹ בטל מדידה</button>
+      <div id="measureStatus"></div>
+      <div id="measureResult"></div>
+      <label class="checkbox-row" style="margin-top:10px"><input type="checkbox" id="toggleMyMeasures" checked> הצג את המדידות שלי על המפה</label>
+      <div id="measureHistory" class="mini-list"></div>
+      <div class="measure-actions">
+        <button id="measureExportBtn" class="secondary-btn">⬇️ ייצוא</button>
+        <button id="measureClearBtn" class="secondary-btn">🗑️ מחק הכל</button>
+      </div>
+    </div>
+
     <div class="panel-section">
       <h3>דיווחי קליטה חלשה</h3>
       <p class="section-hint">דיווחים נשמרים במכשיר שלך בלבד.</p>
@@ -114,7 +133,7 @@
     </div>
 
     <div class="panel-section disclaimer">
-      <p>⚠️ מעגלי הכיסוי הם <b>הערכה גסה בלבד</b> המבוססת על דור הרשט וסביבה עירונית/כפרית, ואינם מדידת שטח בפועל. לנתונים רשמיים ראו <a href="https://data.gov.il/dataset/antennaactive" target="_blank" rel="noopener">data.gov.il</a>.</p>
+      <p>⚠️ מעגלי הכיסוי הם <b>הערכה גסה בלבד</b> המבוססת על דור הרשט וסביבה עירונית/כפרית, ואינם מדידת שטח בפועל. לנתוני האנטנות הרשמיים ראו <a href="https://data.gov.il/dataset/antennaactive" target="_blank" rel="noopener">data.gov.il</a>. מדידות הקליטה בפועל מגיעות ממפת קליטת הסלולר של <a href="https://israelmoc.cellmaps.com/?page=Map" target="_blank" rel="noopener">משרד התקשורת</a> (נתוני Ookla).</p>
     </div>
   </aside>
 
@@ -153,7 +172,11 @@
 <script src="js/saved-addresses.js"></script>
 <script src="js/terrain-coverage.js"></script>
 <script src="js/operator-tender.js"></script>
+<script src="js/moc-measurements.js"></script>
+<script src="js/speedtest.js"></script>
+<script src="js/my-measurements.js"></script>
 <script src="js/app.js"></script>
+<script src="js/measure-ui.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

@@ -409,3 +409,54 @@ body{
   #sideOverlay.open{display:block;}
   .fab{bottom:calc(20px + var(--safe-bottom));}
 }
+
+/* ================= מדידה עצמית והשוואה + מדידות בפועל במכרז ================= */
+.field-label{display:block;font-size:11.5px;color:var(--text-dim);margin:8px 0 4px;}
+.panel-select{
+  width:100%;background:#1e293b;color:var(--text);
+  border:1px solid var(--panel-border);border-radius:10px;
+  padding:8px 10px;font-size:13px;font-family:inherit;margin-bottom:4px;
+}
+#measureStartBtn,#measureCancelBtn{margin-top:8px;}
+.measure-actions{display:flex;gap:8px;margin-top:10px;}
+.mres-card{margin-top:12px;background:#1e293b;border:1px solid var(--panel-border);border-radius:12px;padding:12px;}
+.mres-title{font-size:11.5px;color:var(--text-dim);margin-bottom:8px;}
+.mres-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:10px;}
+.mres-big{display:block;font-size:20px;font-weight:800;color:var(--text);}
+.mres-unit{display:block;font-size:10.5px;color:var(--text-dim);}
+.mres-line{font-size:12.5px;color:var(--text);line-height:1.6;margin-top:10px;}
+.mres-sub{font-size:11.5px;color:var(--text-dim);margin-top:2px;}
+.mres-note{font-size:12px;color:var(--text-dim);margin-top:8px;line-height:1.5;}
+.mres-note.warn{color:#fbbf24;}
+.mres-disclaimer{font-size:10.5px;color:var(--text-dim);margin-top:12px;line-height:1.5;border-top:1px solid var(--panel-border);padding-top:8px;}
+.mres-progress{font-size:12.5px;color:var(--accent);margin-top:10px;}
+.mprog-track{height:6px;background:#0f172a;border-radius:4px;margin-top:6px;overflow:hidden;}
+.mprog-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#34d399);transition:width .25s ease;}
+.mverdict{display:inline-block;margin-top:6px;border:1px solid;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;}
+.mchips,.tm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.mchip,.tm-chip{font-size:11px;border:1px solid var(--panel-border);color:var(--text-dim);border-radius:999px;padding:2px 8px;}
+.mlink{background:none;border:none;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:12px;padding:0;font-family:inherit;}
+.mdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:4px;}
+.mbar-title{font-size:11.5px;color:var(--text-dim);margin:12px 0 6px;}
+.mbar-row{display:grid;grid-template-columns:78px 1fr 34px;grid-template-areas:"l t v" ". n n";align-items:center;gap:2px 6px;font-size:11.5px;margin-bottom:4px;}
+.mbar-label{grid-area:l;color:var(--text);}
+.mbar-track{grid-area:t;height:8px;background:#0f172a;border-radius:4px;overflow:hidden;}
+.mbar-fill{display:block;height:100%;background:#64748b;border-radius:4px;}
+.mbar-row.mine .mbar-fill{background:#38bdf8;}
+.mbar-row.you .mbar-fill{background:#34d399;}
+.mbar-row.you .mbar-label{color:#34d399;font-weight:700;}
+.mbar-val{grid-area:v;text-align:end;color:var(--text);font-weight:700;}
+.mbar-note{grid-area:n;font-size:10px;color:var(--text-dim);}
+
+.tender-measured{margin-top:10px;padding-top:8px;border-top:1px dashed var(--panel-border);}
+.tm-head{font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:4px;}
+.tm-main{font-size:12.5px;color:var(--text);}
+.tm-sub{font-size:11px;color:var(--text-dim);}
+.tm-note{font-size:11px;color:var(--text-dim);margin-top:4px;line-height:1.5;}
+.tm-note.warn{color:#fbbf24;}
+.tender-measured-top{font-size:12.5px;background:#16281f;border:1px solid #34d399;border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.5;}
+
+/* שורת מדדים: כל מדד כרכיב נפרד, בכיוון קבוע, כדי שמספרים/אימוג'י לא יתהפכו בתוך עברית */
+.mmetrics{display:flex;flex-wrap:wrap;gap:2px 12px;direction:ltr;justify-content:flex-end;margin-top:4px;font-size:12.5px;color:var(--text);}
+.mmetrics span{white-space:nowrap;}
+.mchip bdi,.tm-chip bdi{unicode-bidi:isolate;}
