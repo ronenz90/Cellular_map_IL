@@ -1,8 +1,8 @@
 {
-  "offset": 4443,
+  "offset": 4771,
   "cycles_completed": 52,
-  "last_run": "2026-12-16T14:08:32.443304+00:00",
-  "processed_last_run": 494,
+  "last_run": "2026-12-19T07:58:38.564459+00:00",
+  "processed_last_run": 328,
   "total_antennas": 8614,
   "total_processed_ever": 331620
 }
